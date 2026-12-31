@@ -276,6 +276,9 @@ Commands:
         expected = expected % ("\n", "\n")
     else:
         expected = expected % ("", "")
+    if LooseVersion(click.__version__) >= "8.4.2":
+        # Click now marks the subcommand as optional for invoke_without_command.
+        expected = expected.replace(" COMMAND ", " [COMMAND] ")
     assert "\n" + result.output == expected
 
 
