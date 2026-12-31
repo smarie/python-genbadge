@@ -10,7 +10,7 @@ except ImportError:  # pragma: no cover
 import click
 
 
-from .utils_junit import get_test_stats, get_tests_badge
+from .utils_junit import DEFAULT_COLOR_THRESHOLDS, get_test_stats, get_tests_badge
 from .utils_coverage import get_coverage_badge, get_coverage_stats
 from .utils_flake8 import get_flake8_stats, get_flake8_badge
 
@@ -58,6 +58,8 @@ def genbadge(ctx):
 @click.option('-t', '--threshold', type=float,
               help="An optional success percentage threshold to use. The command will fail with exit code 1 if the"
                    "actual success percentage is strictly less than the provided value.")
+@click.option('--color-thresholds', type=float, nargs=3, default=DEFAULT_COLOR_THRESHOLDS, metavar="PCT PCT PCT",
+              help="Minimum percentages for orange, green and bright green (default: 50 75 90).")
 @click.option('--withname/--noname', type=bool, default=True, help=WITH_NAME_HELP)
 @click.option('-w/-l', '--webshields/--local', type=bool, default=True, help=SHIELDS_HELP)
 @click.option('-v', '--verbose', type=bool, default=False, is_flag=True, help=VERBOSE_HELP)
@@ -70,7 +72,8 @@ def gen_tests_badge(
         withname=None,
         webshields=None,
         verbose=None,
-        silent=None
+        silent=None,
+        color_thresholds=DEFAULT_COLOR_THRESHOLDS
 ):
     """
     This command generates a badge for the test results, from an XML file in the
@@ -101,6 +104,11 @@ def gen_tests_badge(
     success percentage is below the threshold, an error will be raised and the
     badge will not be generated.
     """
+    orange, green, brightgreen = color_thresholds
+    if not 0 <= orange <= green <= brightgreen <= 100:
+        raise click.BadParameter("Values must be in ascending order between 0 and 100.",
+                                 param_hint="--color-thresholds")
+
     # Process i/o files
     input_file, input_file_path = _process_infile(input_file, "reports/junit/junit.xml")
     output_file, output_file_path, is_stdout = _process_outfile(output_file, "tests-badge.svg")
@@ -141,7 +149,7 @@ def gen_tests_badge(
         clear_left_txt = True # keep left side of badge but remove text
 
     # Generate the badge
-    badge = get_tests_badge(test_stats, name)
+    badge = get_tests_badge(test_stats, name, color_thresholds)
     badge.write_to(
         output_file if is_stdout else output_file_path, 
         use_shields=webshields, 

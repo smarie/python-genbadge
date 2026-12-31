@@ -93,6 +93,8 @@ Options:
                                   use. The command will fail with exit code 1 if
                                   theactual success percentage is strictly less
                                   than the provided value.
+  --color-thresholds PCT PCT PCT  Minimum percentages for orange, green and
+                                  bright green (default: 50 75 90).
   --withname / --noname           Indicates if a badge should be generated with
                                   or without the left-hand side of the badge.
   -w, --webshields / -l, --local  Indicates if badges should be generated using
@@ -274,6 +276,9 @@ Commands:
         expected = expected % ("\n", "\n")
     else:
         expected = expected % ("", "")
+    if LooseVersion(click.__version__) >= "8.4.2":
+        # Click now marks the subcommand as optional for invoke_without_command.
+        expected = expected.replace(" COMMAND ", " [COMMAND] ")
     assert "\n" + result.output == expected
 
 
@@ -388,6 +393,30 @@ def test_any_command(monkeypatch, cmd, tmpdir, variant, outstream, silent, verbo
     else:
         assert result.output.startswith('<svg xmlns="http://www.w3.org/2000/svg" '
                                         'xmlns:xlink="http://www.w3.org/1999/xlink" width=')
+
+
+@pytest.mark.parametrize("limits,expected_color", [
+    ([], "#e05d44"),
+    (["40", "75", "90"], "#fe7d37"),
+    (["20", "40", "90"], "#97ca00"),
+    (["20", "30", "40"], "#4c1"),
+    (["100", "100", "100"], "#e05d44"),
+])
+def test_color_thresholds(limits, expected_color):
+    # TEST_CMD has 40% successful tests, excluding skipped tests.
+    args = ["tests", "--local", "-i", str(TEST_CMD.example_input_file), "-o", "-"]
+    if limits:
+        args += ["--color-thresholds"] + limits
+    result = _invoke_genbadge(args)
+    assert result.exit_code == 0
+    assert expected_color in result.output
+
+
+@pytest.mark.parametrize("limits", [["-1", "75", "90"], ["50", "30", "90"], ["50", "75", "101"]])
+def test_invalid_color_thresholds(limits):
+    result = _invoke_genbadge(["tests", "--color-thresholds"] + limits)
+    assert result.exit_code == 2
+    assert "must be in ascending order between 0 and 100" in result.output
 
 
 @pytest.mark.parametrize("threshold", [-1, 0, 40, 40.1, 100, 101])

@@ -1,4 +1,4 @@
-virtualenv
+virtualenv<21.5  # Newer releases cannot create the Python 3.8 test environment.
 nox
 toml
 setuptools<72   # later versions do not read 'tests_require' from setup.cfg anymore
