@@ -74,16 +74,21 @@ def get_test_stats(junit_xml_file='reports/junit/junit.xml'  # type: Union[str, 
     return TestStats(runned=runned, skipped=skipped, failed=failed, errors=errors)
 
 
+DEFAULT_COLOR_THRESHOLDS = (50, 75, 90)
+
+
 def get_color(
-        test_stats  # type: TestStats
+        test_stats,  # type: TestStats
+        color_thresholds=DEFAULT_COLOR_THRESHOLDS
 ):
     """ Returns the badge color to use depending on the success percentage """
 
-    if test_stats.success_percentage < 50:
+    orange, green, brightgreen = color_thresholds
+    if test_stats.success_percentage < orange:
         color = 'red'
-    elif test_stats.success_percentage < 75:
+    elif test_stats.success_percentage < green:
         color = 'orange'
-    elif test_stats.success_percentage < 90:
+    elif test_stats.success_percentage < brightgreen:
         color = 'green'
     else:
         color = 'brightgreen'
@@ -93,12 +98,13 @@ def get_color(
 
 def get_tests_badge(
         test_stats,  # type: TestStats
-        left_txt = "tests" # type: str
+        left_txt = "tests",  # type: str
+        color_thresholds=DEFAULT_COLOR_THRESHOLDS
 ):
     # type: (...) -> Badge
     """Return the badge from test statistics """
 
-    color = get_color(test_stats)
+    color = get_color(test_stats, color_thresholds)
 
     if test_stats.success_percentage < 100:
         # full badge

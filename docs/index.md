@@ -132,6 +132,13 @@ Finally, the color of the badge depends on the success percentage.
  - less than 90%: green
  - higher: bright green
 
+Set the minimum percentages for orange, green and bright green with
+`--color-thresholds`. Pass three values in nondecreasing order from 0 to 100.
+The default is `50 75 90`. For example, `genbadge tests --color-thresholds 100 100 100`
+shows red if any test fails and bright green if all tests pass.
+This option only changes the badge color. Use `--threshold` to set a minimum
+success percentage for the command to succeed.
+
 
 #### Using the badge
 
